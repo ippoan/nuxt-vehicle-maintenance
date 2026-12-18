@@ -24,6 +24,12 @@ const navigation: { label: string; icon: string; to: string; description: string
     to: '/',
     description: '登録済み車両の一覧・検索・車検証の紐づけ状態確認',
   },
+  {
+    label: '新規登録車両',
+    icon: 'i-lucide-clipboard-check',
+    to: '/new-vehicles',
+    description: '2026年10月1日以降に新しく登録された車両の受付状況',
+  },
 ]
 </script>
 

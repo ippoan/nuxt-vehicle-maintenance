@@ -1,5 +1,5 @@
 /* v8 ignore start */
-import type { MaintenanceVehicle, CarinsCandidate, MaintenanceCategory, MaintenanceRecord, MaintenanceFile, CarinsImportCandidate } from '~/types'
+import type { MaintenanceVehicle, CarinsCandidate, MaintenanceCategory, MaintenanceRecord, MaintenanceFile, CarinsImportCandidate, NewVehicle } from '~/types'
 
 export function makeMaintenanceVehicle(overrides: Partial<MaintenanceVehicle> = {}): MaintenanceVehicle {
   return {
@@ -34,6 +34,20 @@ export function makeCarinsImportCandidate(overrides: Partial<CarinsImportCandida
     cert_no: '100000000010',
     car_no: '品川 100 あ 5678',
     existing_vehicle_id: null,
+    ...overrides,
+  }
+}
+
+export function makeNewVehicle(overrides: Partial<NewVehicle> = {}): NewVehicle {
+  return {
+    car_id: 'CAR00000000020',
+    registration_number: '品川 100 あ 9012',
+    car_name: '試験車',
+    registered_on: '2026-11-01',
+    accepted_at: null,
+    accepted_by: null,
+    excluded_at: null,
+    excluded_by: null,
     ...overrides,
   }
 }

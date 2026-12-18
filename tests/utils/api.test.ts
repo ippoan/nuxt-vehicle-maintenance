@@ -15,6 +15,8 @@ import {
   unlinkCarIns,
   getCarinsImportCandidates,
   importFromCarins,
+  getNewVehicles,
+  markNewVehicle,
   getMaintenanceCategories,
   createMaintenanceCategory,
   updateMaintenanceCategorySortOrder,
@@ -31,7 +33,7 @@ import {
   getFileBlobUrl,
   ApiError,
 } from '~/utils/api'
-import { makeMaintenanceVehicle, makeCarinsCandidate, makeCarinsImportCandidate, makeMaintenanceCategory, makeMaintenanceRecord, makeMaintenanceFile } from '../helpers/test-data'
+import { makeMaintenanceVehicle, makeCarinsCandidate, makeCarinsImportCandidate, makeNewVehicle, makeMaintenanceCategory, makeMaintenanceRecord, makeMaintenanceFile } from '../helpers/test-data'
 
 describe('maintenance vehicle API', () => {
   beforeEach(async () => {
@@ -209,6 +211,28 @@ describe('maintenance vehicle API', () => {
         expect(opts.method).toBe('POST')
         expect(JSON.parse(opts.body)).toEqual({ car_ids: ['CAR-1', 'CAR-2'] })
       })
+    })
+  })
+
+  describe('getNewVehicles', () => {
+    it('fetches all newly registered vehicles', async () => {
+      const vehicles = [makeNewVehicle()]
+      const result = await verifyApi(() => getNewVehicles(), vehicles)
+      expectMock(result).toEqual(vehicles)
+      assertMock(() => {
+        expect(mockFetch.mock.calls[0][0]).toBe(`${API_BASE}/api/maintenance/new-vehicles`)
+      })
+    })
+  })
+
+  describe('markNewVehicle', () => {
+    it('puts only the given mark for the encoded car_id', async () => {
+      mockFetch.mockResolvedValueOnce(new Response(null, { status: 204 }))
+      await markNewVehicle('CAR/1', { accepted: true })
+      const [url, opts] = mockFetch.mock.calls[0]
+      expect(url).toBe(`${API_BASE}/api/maintenance/new-vehicles/CAR%2F1`)
+      expect(opts.method).toBe('PUT')
+      expect(JSON.parse(opts.body)).toEqual({ accepted: true })
     })
   })
 

@@ -155,6 +155,32 @@ export type MaintenanceRecordsResponse =
 export type MaintenanceFile =
   Omit<GeneratedMaintenanceFile, 'size_bytes'> & { size_bytes: number }
 
+// --- 新規登録車両 ---
+
+/**
+ * 新しく登録された車両と手続きの印 (`GET /api/maintenance/new-vehicles`)。
+ * 対象の選び方は backend が持つ。印は日時が入っていれば付いている (null = 付いていない)。
+ */
+export interface NewVehicle {
+  car_id: string
+  registration_number: string
+  car_name: string
+  /** YYYY-MM-DD */
+  registered_on: string
+  /** 受付完了 = 書類がそろった日時 */
+  accepted_at: string | null
+  /** 付けた人のメール。分からなければ null */
+  accepted_by: string | null
+  excluded_at: string | null
+  excluded_by: string | null
+}
+
+/** `PUT /api/maintenance/new-vehicles/{car_id}` の body。送らなかった印は変わらない。 */
+export interface MarkNewVehicle {
+  accepted?: boolean
+  excluded?: boolean
+}
+
 // --- 車検証からの一括取り込み ---
 
 /**

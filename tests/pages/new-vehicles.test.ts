@@ -1,0 +1,72 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import { allStubs } from '../helpers/nuxt-stubs'
+import { makeNewVehicle } from '../helpers/test-data'
+
+const getNewVehiclesMock = vi.fn()
+const markNewVehicleMock = vi.fn()
+
+vi.mock('~/utils/api', async importOriginal => ({
+  ...(await importOriginal<typeof import('~/utils/api')>()),
+  getNewVehicles: (...args: unknown[]) => getNewVehiclesMock(...args),
+  markNewVehicle: (...args: unknown[]) => markNewVehicleMock(...args),
+}))
+
+import NewVehiclesPage from '~/pages/new-vehicles.vue'
+
+const pending = makeNewVehicle({ car_id: 'p', registration_number: 'PENDING-1' })
+// 15:30 UTC = 翌日 00:30 JST
+const accepted = makeNewVehicle({
+  car_id: 'a', registration_number: 'ACCEPTED-1', accepted_at: '2026-12-01T15:30:00Z', accepted_by: 'a@example.com',
+})
+const excluded = makeNewVehicle({ car_id: 'x', registration_number: 'EXCLUDED-1', excluded_at: '2026-12-03T00:00:00Z' })
+
+async function mountPage() {
+  const wrapper = mount(NewVehiclesPage, { global: { stubs: allStubs } })
+  await flushPromises()
+  const click = async (label: string) => {
+    await wrapper.findAll('button').find(b => b.text() === label)!.trigger('click')
+    await flushPromises()
+  }
+  return { wrapper, click }
+}
+
+describe('new-vehicles page (新規登録車両)', () => {
+  beforeEach(() => {
+    getNewVehiclesMock.mockReset().mockResolvedValue([pending, accepted, excluded])
+    markNewVehicleMock.mockReset().mockResolvedValue(undefined)
+  })
+
+  it('shows pending vehicles first, and accepts or excludes them', async () => {
+    const { wrapper, click } = await mountPage()
+    expect(wrapper.find('tbody').text()).toContain('PENDING-1')
+    expect(wrapper.find('tbody').text()).not.toContain('ACCEPTED-1')
+    await click('受付完了')
+    expect(markNewVehicleMock).toHaveBeenLastCalledWith('p', { accepted: true })
+    await click('除外')
+    expect(markNewVehicleMock).toHaveBeenLastCalledWith('p', { excluded: true })
+  })
+
+  it('shows who accepted and when in JST, and can undo it', async () => {
+    const { wrapper, click } = await mountPage()
+    await click('受付完了 (1)')
+    expect(wrapper.find('tbody').text()).toContain('2026/12/02 00:30 a@example.com')
+    await click('受付を取り消す')
+    expect(markNewVehicleMock).toHaveBeenLastCalledWith('a', { accepted: false })
+  })
+
+  it('restores an excluded vehicle', async () => {
+    const { wrapper, click } = await mountPage()
+    await click('除外 (1)')
+    expect(wrapper.find('tbody').text()).toContain('EXCLUDED-1')
+    await click('一覧に戻す')
+    expect(markNewVehicleMock).toHaveBeenLastCalledWith('x', { excluded: false })
+  })
+
+  it('shows the failure instead of an empty list', async () => {
+    getNewVehiclesMock.mockRejectedValue(new Error('boom'))
+    const { wrapper } = await mountPage()
+    expect(wrapper.text()).toContain('一覧を読み込めませんでした: boom')
+    expect(wrapper.find('table').exists()).toBe(false)
+  })
+})

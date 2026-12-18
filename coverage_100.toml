@@ -21,6 +21,9 @@ path = "app/composables/useVehicleDetail.ts"
 path = "app/composables/useCarinsImport.ts"
 
 [[files]]
+path = "app/composables/useNewVehicles.ts"
+
+[[files]]
 path = "app/composables/useMaintenanceCategories.ts"
 
 [[files]]
