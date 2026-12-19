@@ -198,31 +198,14 @@ export async function putNewVehicleNotify(data: NewVehicleNotifyTargets): Promis
 }
 
 /**
- * 宛先の全部へ文を 1 通ずつ送る (alc-notify の既存のテスト送信の口)。
- * 途中で失敗しても残りへ送り、届かなかった宛先が在れば最後に throw する。
+ * 保存せずに、宛先の全部へ毎朝と同じ中身 (受付がまだの車両を 1 台 1 通) をいま送る。
+ * 届かなくても 200 で通数を返す。管理者以外は 403。
  */
-export async function sendNotifyTest(targets: NewVehicleNotifyTargets, text: string): Promise<void> {
-  let failed = 0
-  for (const id of targets.lineworks_channel_ids) {
-    try {
-      await request(`/api/notify/lineworks/channels/${encodeURIComponent(id)}/test-send`, {
-        method: 'POST',
-        body: JSON.stringify({ text }),
-      })
-    } catch {
-      failed++
-    }
-  }
-  const people = targets.notify_recipient_ids
-  if (people.length > 0) {
-    // こちらの口は、送れなくても 200 で件数を返す
-    const { sent } = await request<{ sent?: number }>('/api/notify/test-distribute', {
-      method: 'POST',
-      body: JSON.stringify({ message: text, recipient_ids: people }),
-    })
-    failed += people.length - (sent ?? 0)
-  }
-  if (failed > 0) throw new Error(`${failed} 件に届きませんでした`)
+export async function sendNotifyTest(targets: NewVehicleNotifyTargets): Promise<{ sent: number, failed: number }> {
+  return request<{ sent: number, failed: number }>('/api/maintenance/new-vehicle-notify/test', {
+    method: 'POST',
+    body: JSON.stringify(targets),
+  })
 }
 
 // --- 整備カテゴリ ---

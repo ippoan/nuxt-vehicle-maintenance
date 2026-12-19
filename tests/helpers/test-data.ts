@@ -53,6 +53,8 @@ export function makeNewVehicle(overrides: Partial<NewVehicle> = {}): NewVehicle 
     accepted_by: null,
     excluded_at: null,
     excluded_by: null,
+    dtako_registered: true,
+    dtako_last_at: '2026-12-18T15:37:00+09:00',
     ...overrides,
   }
 }

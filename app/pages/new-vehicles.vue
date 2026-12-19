@@ -14,6 +14,7 @@ const notifyOpen = ref(false)
 const columns = computed<{ key: NewVehicleSortKey, label: string }[]>(() => [
   { key: 'registered_on', label: '登録年月日' },
   { key: 'registration_number', label: '登録番号' },
+  { key: 'dtako_last_at', label: 'デジタコ最終更新' },
   { key: 'car_shape', label: '車体の形状' },
   { key: 'car_use', label: '用途' },
   { key: 'private_business', label: '自家用・事業用' },
@@ -88,6 +89,10 @@ function formatMark(at: string | null, by: string | null): string {
           >
             <td class="py-2 pr-4 whitespace-nowrap">{{ v.registered_on }}</td>
             <td class="py-2 pr-4 whitespace-nowrap">{{ v.registration_number }}</td>
+            <td class="py-2 pr-4 whitespace-nowrap">
+              <template v-if="v.dtako_last_at">{{ formatMark(v.dtako_last_at, null) }}</template>
+              <span v-else class="text-gray-400">{{ v.dtako_registered ? '受信なし' : '未登録' }}</span>
+            </td>
             <td class="py-2 pr-4">{{ v.car_shape }}</td>
             <td class="py-2 pr-4">{{ v.car_use }}</td>
             <td class="py-2 pr-4">

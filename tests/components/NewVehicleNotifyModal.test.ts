@@ -33,7 +33,7 @@ describe('NewVehicleNotifyModal', () => {
   beforeEach(() => {
     getMock.mockReset().mockResolvedValue(off)
     putMock.mockReset().mockResolvedValue(undefined)
-    testMock.mockReset().mockResolvedValue(undefined)
+    testMock.mockReset().mockResolvedValue({ sent: 1, failed: 0 })
   })
 
   it('lists every choice, and tests and saves the checked ones', async () => {
@@ -47,7 +47,7 @@ describe('NewVehicleNotifyModal', () => {
     const targets = { lineworks_channel_ids: ['c'], notify_recipient_ids: ['s'] }
     await button('テスト送信').trigger('click')
     await flushPromises()
-    expect(testMock).toHaveBeenCalledWith(targets, expect.any(String))
+    expect(testMock).toHaveBeenCalledWith(targets)
     await button('保存').trigger('click')
     await flushPromises()
     expect(putMock).toHaveBeenCalledWith(targets)

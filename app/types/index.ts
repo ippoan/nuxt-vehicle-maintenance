@@ -182,6 +182,10 @@ export interface NewVehicle {
   accepted_by: string | null
   excluded_at: string | null
   excluded_by: string | null
+  /** 同じ登録番号の車両がデジタコに在るか */
+  dtako_registered: boolean
+  /** デジタコの最後のデータの日時。登録だけで受信がまだなら null */
+  dtako_last_at: string | null
 }
 
 /** `PUT /api/maintenance/new-vehicles/{car_id}` の body。送らなかった印は変わらない。 */
