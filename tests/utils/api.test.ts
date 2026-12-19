@@ -17,6 +17,9 @@ import {
   importFromCarins,
   getNewVehicles,
   markNewVehicle,
+  getNewVehicleNotify,
+  putNewVehicleNotify,
+  sendNotifyTest,
   getMaintenanceCategories,
   createMaintenanceCategory,
   updateMaintenanceCategorySortOrder,
@@ -233,6 +236,40 @@ describe('maintenance vehicle API', () => {
       expect(url).toBe(`${API_BASE}/api/maintenance/new-vehicles/CAR%2F1`)
       expect(opts.method).toBe('PUT')
       expect(JSON.parse(opts.body)).toEqual({ accepted: true })
+    })
+  })
+
+  describe('new vehicle notify', () => {
+    const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 })
+    const call = () => {
+      const [url, opts] = mockFetch.mock.calls[0]
+      return [opts.method ?? 'GET', url, opts.body && JSON.parse(opts.body)]
+    }
+
+    it('reads and saves the destination', async () => {
+      const current = { lineworks_channel_id: null, notify_recipient_id: 'r', channels: [], recipients: [{ id: 'r', name: '担当' }] }
+      mockFetch.mockResolvedValueOnce(json(current))
+      expect(await getNewVehicleNotify()).toEqual(current)
+      mockFetch.mockClear()
+      mockFetch.mockResolvedValueOnce(new Response(null, { status: 204 }))
+      const target = { lineworks_channel_id: 'c', notify_recipient_id: null }
+      await putNewVehicleNotify(target)
+      expect(call()).toEqual(['PUT', `${API_BASE}/api/maintenance/new-vehicle-notify`, target])
+    })
+
+    it('sends a test to a channel', async () => {
+      mockFetch.mockResolvedValueOnce(json({ ok: true }))
+      await sendNotifyTest({ lineworks_channel_id: 'c', notify_recipient_id: null }, 'hi')
+      expect(call()).toEqual(['POST', `${API_BASE}/api/notify/lineworks/channels/c/test-send`, { text: 'hi' }])
+    })
+
+    it('sends a test to a person, and fails when nothing was sent', async () => {
+      const target = { lineworks_channel_id: null, notify_recipient_id: 'r' }
+      mockFetch.mockResolvedValueOnce(json({ sent: 1, failed: 0, total: 1 }))
+      await sendNotifyTest(target, 'hi')
+      expect(call()).toEqual(['POST', `${API_BASE}/api/notify/test-distribute`, { message: 'hi', recipient_ids: ['r'] }])
+      mockFetch.mockResolvedValueOnce(json({ sent: 0, failed: 1, total: 1 }))
+      await expect(sendNotifyTest(target, 'hi')).rejects.toThrow('届きませんでした')
     })
   })
 

@@ -18,6 +18,8 @@ import type {
   CarinsImportResult,
   NewVehicle,
   MarkNewVehicle,
+  NewVehicleNotify,
+  NewVehicleNotifyTarget,
 } from '~/types'
 
 let apiBase = ''
@@ -180,6 +182,36 @@ export async function markNewVehicle(carId: string, data: MarkNewVehicle): Promi
     method: 'PUT',
     body: JSON.stringify(data),
   })
+}
+
+/** 新しい車両の LINE WORKS の通知先と選択肢。 */
+export async function getNewVehicleNotify(): Promise<NewVehicleNotify> {
+  return request<NewVehicleNotify>('/api/maintenance/new-vehicle-notify')
+}
+
+/** 管理者以外は 403。使えない宛先は 400。 */
+export async function putNewVehicleNotify(data: NewVehicleNotifyTarget): Promise<void> {
+  await request<void>('/api/maintenance/new-vehicle-notify', {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  })
+}
+
+/** 宛先へ文を 1 通送る (alc-notify の既存のテスト送信の口)。送れなければ throw する。 */
+export async function sendNotifyTest(target: NewVehicleNotifyTarget, text: string): Promise<void> {
+  if (target.lineworks_channel_id) {
+    await request(`/api/notify/lineworks/channels/${encodeURIComponent(target.lineworks_channel_id)}/test-send`, {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    })
+    return
+  }
+  // こちらの口は、送れなくても 200 で件数を返す
+  const { sent } = await request<{ sent?: number }>('/api/notify/test-distribute', {
+    method: 'POST',
+    body: JSON.stringify({ message: text, recipient_ids: [target.notify_recipient_id] }),
+  })
+  if (!sent) throw new Error('LINE WORKS に届きませんでした')
 }
 
 // --- 整備カテゴリ ---
