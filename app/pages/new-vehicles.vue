@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { useNewVehicles, type NewVehicleTab } from '~/composables/useNewVehicles'
+import { useNewVehicles, type NewVehicleSortKey, type NewVehicleTab } from '~/composables/useNewVehicles'
 
-const { byTab, loaded, errorMessage, savingId, fetchVehicles, mark } = useNewVehicles()
+const { byTab, sort, sortBy, loaded, errorMessage, savingId, fetchVehicles, mark } = useNewVehicles()
 
 const tabs: { value: NewVehicleTab, label: string }[] = [
   { value: 'pending', label: '未受付' },
@@ -9,6 +9,22 @@ const tabs: { value: NewVehicleTab, label: string }[] = [
   { value: 'excluded', label: '除外' },
 ]
 const tab = ref<NewVehicleTab>('pending')
+
+const columns = computed<{ key: NewVehicleSortKey, label: string }[]>(() => [
+  { key: 'registered_on', label: '登録年月日' },
+  { key: 'registration_number', label: '登録番号' },
+  { key: 'car_shape', label: '車体の形状' },
+  { key: 'car_use', label: '用途' },
+  { key: 'private_business', label: '自家用・事業用' },
+  { key: 'car_name', label: '車名' },
+  ...(tab.value !== 'pending' ? [{ key: 'accepted_at' as const, label: '受付完了' }] : []),
+  ...(tab.value === 'excluded' ? [{ key: 'excluded_at' as const, label: '除外' }] : []),
+])
+
+function ariaSort(key: NewVehicleSortKey) {
+  if (sort.key !== key) return 'none'
+  return sort.desc ? 'descending' : 'ascending'
+}
 
 onMounted(() => fetchVehicles())
 
@@ -48,11 +64,11 @@ function formatMark(at: string | null, by: string | null): string {
       <table class="w-full text-sm">
         <thead>
           <tr class="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">
-            <th class="py-2 pr-4">登録年月日</th>
-            <th class="py-2 pr-4">登録番号</th>
-            <th class="py-2 pr-4">車名</th>
-            <th v-if="tab !== 'pending'" class="py-2 pr-4">受付完了</th>
-            <th v-if="tab === 'excluded'" class="py-2 pr-4">除外</th>
+            <th v-for="c in columns" :key="c.key" class="py-2 pr-4 whitespace-nowrap" :aria-sort="ariaSort(c.key)">
+              <button type="button" class="cursor-pointer hover:underline" @click="sortBy(c.key)">
+                {{ c.label }}<span aria-hidden="true" class="inline-block w-4 text-center">{{ sort.key === c.key ? (sort.desc ? '▼' : '▲') : '' }}</span>
+              </button>
+            </th>
             <th class="py-2 pr-4"><span class="sr-only">操作</span></th>
           </tr>
         </thead>
@@ -63,7 +79,10 @@ function formatMark(at: string | null, by: string | null): string {
             class="border-b border-gray-100 dark:border-gray-900"
           >
             <td class="py-2 pr-4 whitespace-nowrap">{{ v.registered_on }}</td>
-            <td class="py-2 pr-4">{{ v.registration_number }}</td>
+            <td class="py-2 pr-4 whitespace-nowrap">{{ v.registration_number }}</td>
+            <td class="py-2 pr-4">{{ v.car_shape }}</td>
+            <td class="py-2 pr-4">{{ v.car_use }}</td>
+            <td class="py-2 pr-4">{{ v.private_business }}</td>
             <td class="py-2 pr-4">{{ v.car_name }}</td>
             <td v-if="tab !== 'pending'" class="py-2 pr-4">{{ formatMark(v.accepted_at, v.accepted_by) }}</td>
             <td v-if="tab === 'excluded'" class="py-2 pr-4">{{ formatMark(v.excluded_at, v.excluded_by) }}</td>
@@ -107,7 +126,7 @@ function formatMark(at: string | null, by: string | null): string {
             </td>
           </tr>
           <tr v-if="byTab[tab].length === 0">
-            <td colspan="6" class="py-6 text-center text-gray-400">該当する車両がありません</td>
+            <td :colspan="columns.length + 1" class="py-6 text-center text-gray-400">該当する車両がありません</td>
           </tr>
         </tbody>
       </table>

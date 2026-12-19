@@ -3,6 +3,8 @@ import type { MarkNewVehicle, NewVehicle } from '~/types'
 
 export type NewVehicleTab = 'pending' | 'accepted' | 'excluded'
 
+export type NewVehicleSortKey = keyof NewVehicle
+
 /** 除外を先に見る (受付完了の後に除外した車両も「除外」に出す)。 */
 export function newVehicleTab(vehicle: NewVehicle): NewVehicleTab {
   if (vehicle.excluded_at) return 'excluded'
@@ -16,9 +18,20 @@ export function useNewVehicles() {
   const errorMessage = ref<string | null>(null)
   const savingId = ref<string | null>(null)
 
+  const sort = reactive<{ key: NewVehicleSortKey, desc: boolean }>({ key: 'registered_on', desc: true })
+
+  /** 今の並びの列なら昇順・降順を切り替え、別の列なら昇順で始める。 */
+  function sortBy(key: NewVehicleSortKey) {
+    sort.desc = sort.key === key && !sort.desc
+    sort.key = key
+  }
+
   const byTab = computed(() => {
     const groups: Record<NewVehicleTab, NewVehicle[]> = { pending: [], accepted: [], excluded: [] }
-    for (const v of vehicles.value) groups[newVehicleTab(v)].push(v)
+    const sign = sort.desc ? -1 : 1
+    const sorted = [...vehicles.value].sort((a, b) =>
+      sign * (a[sort.key] ?? '').localeCompare(b[sort.key] ?? '', 'ja', { numeric: true }))
+    for (const v of sorted) groups[newVehicleTab(v)].push(v)
     return groups
   })
 
@@ -46,5 +59,5 @@ export function useNewVehicles() {
     }
   }
 
-  return { byTab, loaded, errorMessage, savingId, fetchVehicles, mark }
+  return { byTab, sort, sortBy, loaded, errorMessage, savingId, fetchVehicles, mark }
 }

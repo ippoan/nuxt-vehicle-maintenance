@@ -39,6 +39,26 @@ describe('useNewVehicles', () => {
     expect(d.loaded.value).toBe(false)
   })
 
+  it('sorts newest first, and toggles the order per column', async () => {
+    const make = (car_id: string, registered_on: string, car_shape: string) => makeNewVehicle({ car_id, registered_on, car_shape })
+    getNewVehiclesMock.mockResolvedValue([
+      make('b', '2026-11-01', 'トラクタ'), make('c', '2026-12-01', 'ダンプ'), make('a', '2026-10-01', 'バン'),
+    ])
+    const d = useNewVehicles()
+    await d.fetchVehicles()
+    const ids = () => d.byTab.value.pending.map(v => v.car_id).join('')
+    expect(ids()).toBe('cba')
+    d.sortBy('registered_on')
+    expect(ids()).toBe('abc')
+    d.sortBy('car_shape')
+    expect(ids()).toBe('cba')
+    d.sortBy('car_shape')
+    expect(ids()).toBe('abc')
+    // 印の無い (null) 列でも落ちない
+    d.sortBy('accepted_at')
+    expect(ids()).toHaveLength(3)
+  })
+
   it('marks a vehicle and reloads the list', async () => {
     const d = useNewVehicles()
     const done = d.mark('pending', { accepted: true })

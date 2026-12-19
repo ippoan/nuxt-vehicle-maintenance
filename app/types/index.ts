@@ -165,6 +165,12 @@ export interface NewVehicle {
   car_id: string
   registration_number: string
   car_name: string
+  /** 車体の形状 (トラクタ・セミトレーラ・ダンプなど。車検証の値のまま) */
+  car_shape: string
+  /** 用途 (貨物・特種・乗用など) */
+  car_use: string
+  /** 自家用・事業用の別 */
+  private_business: string
   /** YYYY-MM-DD */
   registered_on: string
   /** 受付完了 = 書類がそろった日時 */
