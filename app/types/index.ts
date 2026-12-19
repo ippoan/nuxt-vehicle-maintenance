@@ -182,6 +182,9 @@ export interface NewVehicle {
   accepted_by: string | null
   excluded_at: string | null
   excluded_by: string | null
+  /** 終了 = 記入済みの書類を取り込んだ日時 */
+  finished_at: string | null
+  finished_by: string | null
   /** 同じ登録番号の車両がデジタコに在るか */
   dtako_registered: boolean
   /** デジタコの最後のデータの日時。登録だけで受信がまだなら null */
@@ -192,6 +195,19 @@ export interface NewVehicle {
 export interface MarkNewVehicle {
   accepted?: boolean
   excluded?: boolean
+  finished?: boolean
+}
+
+/** 新しい車両の記入済み書類 (PDF) の 1 件。 */
+export interface NewVehicleDocument {
+  id: string
+  /** null = どの車両のものか決まっていない */
+  car_id: string | null
+  filename: string
+  /** PDF から読んだ登録番号。null = 読んでいない (車両を選んで取り込んだ) か、読み取りに失敗した */
+  read_numbers: string[] | null
+  uploaded_by: string | null
+  created_at: string
 }
 
 /** 通知先の選択肢 (`id` は DB の行の id)。 */

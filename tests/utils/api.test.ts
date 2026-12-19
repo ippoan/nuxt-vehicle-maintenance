@@ -19,6 +19,11 @@ import {
   markNewVehicle,
   getNewVehicleNotify,
   putNewVehicleNotify,
+  getNewVehicleDocuments,
+  uploadNewVehicleDocument,
+  assignNewVehicleDocument,
+  deleteNewVehicleDocument,
+  getNewVehicleDocumentUrl,
   sendNotifyTest,
   getMaintenanceCategories,
   createMaintenanceCategory,
@@ -262,6 +267,40 @@ describe('maintenance vehicle API', () => {
       const targets = { lineworks_channel_ids: ['c'], notify_recipient_ids: ['r'] }
       expect(await sendNotifyTest(targets)).toEqual({ sent: 3, failed: 1 })
       expect(call()).toEqual(['POST', `${API_BASE}/api/maintenance/new-vehicle-notify/test`, targets])
+    })
+  })
+
+  describe('new vehicle documents', () => {
+    const DOCUMENTS = `${API_BASE}/api/maintenance/new-vehicle-documents`
+    const noContent = () => new Response(null, { status: 204 })
+    const calls = () => mockFetch.mock.calls.map(([url, opts]) => [opts.method ?? 'GET', url])
+
+    it('lists, assigns, deletes and opens', async () => {
+      mockFetch.mockResolvedValueOnce(new Response('[]', { status: 200 }))
+      expect(await getNewVehicleDocuments()).toEqual([])
+      mockFetch.mockResolvedValueOnce(noContent()).mockResolvedValueOnce(noContent())
+      await assignNewVehicleDocument('d/1', 'CAR-1')
+      await deleteNewVehicleDocument('d/1')
+      const spy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x')
+      mockFetch.mockResolvedValueOnce(new Response('%PDF-', { status: 200 }))
+      expect(await getNewVehicleDocumentUrl('d/1')).toBe('blob:x')
+      spy.mockRestore()
+      expect(calls()).toEqual([
+        ['GET', DOCUMENTS],
+        ['PUT', `${DOCUMENTS}/d%2F1`],
+        ['DELETE', `${DOCUMENTS}/d%2F1`],
+        ['GET', `${DOCUMENTS}/d%2F1/download`],
+      ])
+      expect(JSON.parse(mockFetch.mock.calls[1][1].body)).toEqual({ car_id: 'CAR-1' })
+    })
+
+    it('uploads a PDF, with or without the vehicle', async () => {
+      const file = new File(['%PDF-'], 'a.pdf')
+      mockFetch.mockImplementation(async () => new Response('{"id":"d"}', { status: 201 }))
+      expect(await uploadNewVehicleDocument(file)).toEqual({ id: 'd' })
+      await uploadNewVehicleDocument(file, 'CAR/1')
+      expect(calls()).toEqual([['POST', DOCUMENTS], ['POST', `${DOCUMENTS}?car_id=CAR%2F1`]])
+      expect(mockFetch.mock.calls[0][1].body.get('file').name).toBe('a.pdf')
     })
   })
 
