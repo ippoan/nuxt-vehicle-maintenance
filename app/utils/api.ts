@@ -17,6 +17,7 @@ import type {
   CarinsImportCandidate,
   CarinsImportResult,
   NewVehicle,
+  NewVehicleDocument,
   MarkNewVehicle,
   NewVehicleNotify,
   NewVehicleNotifyTargets,
@@ -184,6 +185,41 @@ export async function markNewVehicle(carId: string, data: MarkNewVehicle): Promi
   })
 }
 
+const DOCUMENTS = '/api/maintenance/new-vehicle-documents'
+
+/** 新しい車両の記入済み書類 (PDF) の全部 (新しい順)。 */
+export async function getNewVehicleDocuments(): Promise<NewVehicleDocument[]> {
+  return request<NewVehicleDocument[]>(DOCUMENTS)
+}
+
+/**
+ * PDF を 1 つ取り込む。`carId` が無ければ backend が PDF の登録番号を読んで車両を決める (決まらなければ `car_id` が null)。
+ * 車両が決まると、その車両は終了になる。同じ PDF は 409、PDF でなければ 415。
+ */
+export async function uploadNewVehicleDocument(file: File, carId?: string): Promise<NewVehicleDocument> {
+  const fd = new FormData()
+  fd.append('file', file)
+  const query = carId === undefined ? '' : `?car_id=${encodeURIComponent(carId)}`
+  return request<NewVehicleDocument>(`${DOCUMENTS}${query}`, { method: 'POST', body: fd })
+}
+
+/** 書類を車両に付け、その車両を終了にする。 */
+export async function assignNewVehicleDocument(id: string, carId: string): Promise<void> {
+  await request<void>(`${DOCUMENTS}/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify({ car_id: carId }),
+  })
+}
+
+export async function deleteNewVehicleDocument(id: string): Promise<void> {
+  await request<void>(`${DOCUMENTS}/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
+/** PDF の objectURL。 */
+export async function getNewVehicleDocumentUrl(id: string): Promise<string> {
+  return blobUrl(`${DOCUMENTS}/${encodeURIComponent(id)}/download`)
+}
+
 /** 新しい車両の LINE WORKS の通知先と選択肢。 */
 export async function getNewVehicleNotify(): Promise<NewVehicleNotify> {
   return request<NewVehicleNotify>('/api/maintenance/new-vehicle-notify')
@@ -306,8 +342,11 @@ export async function downloadFile(fileId: string, filename: string): Promise<vo
 
 /** サムネイル表示用に download エンドポイントを取得して objectURL 化する。呼び出し側が revokeObjectURL する責務を持つ。 */
 export async function getFileBlobUrl(fileId: string): Promise<string> {
-  const headers = buildAuthHeaders()
-  const res = await fetch(`${apiBase}/api/maintenance/files/${encodeURIComponent(fileId)}/download`, { headers })
+  return blobUrl(`/api/maintenance/files/${encodeURIComponent(fileId)}/download`)
+}
+
+async function blobUrl(path: string): Promise<string> {
+  const res = await fetch(`${apiBase}${path}`, { headers: buildAuthHeaders() })
   if (!res.ok) throw new ApiError(res.status, res.statusText)
   const blob = await res.blob()
   return URL.createObjectURL(blob)

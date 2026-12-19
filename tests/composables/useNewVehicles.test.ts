@@ -10,7 +10,7 @@ vi.mock('~/utils/api', async importOriginal => ({
   markNewVehicle: (...args: unknown[]) => markNewVehicleMock(...args),
 }))
 
-import { useNewVehicles } from '~/composables/useNewVehicles'
+import { newVehicleTab, useNewVehicles } from '~/composables/useNewVehicles'
 
 const at = '2026-12-01T00:00:00Z'
 const pending = makeNewVehicle({ car_id: 'pending' })
@@ -28,7 +28,9 @@ describe('useNewVehicles', () => {
     expect(d.loaded.value).toBe(false)
     await d.fetchVehicles()
     expect(d.loaded.value).toBe(true)
-    expect(d.byTab.value).toEqual({ pending: [pending], accepted: [accepted], excluded: [excluded] })
+    expect(d.byTab.value).toEqual({ pending: [pending], accepted: [accepted], finished: [], excluded: [excluded] })
+    expect(newVehicleTab({ ...accepted, finished_at: '2026-12-02T00:00:00Z' })).toBe('finished')
+    expect(newVehicleTab({ ...excluded, finished_at: '2026-12-02T00:00:00Z' })).toBe('excluded')
   })
 
   it.each([[new Error('fail'), 'fail'], ['raw', 'raw']])('reports a list failure (%s)', async (reason, text) => {

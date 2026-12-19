@@ -1,13 +1,14 @@
 import { getNewVehicles, markNewVehicle } from '~/utils/api'
 import type { MarkNewVehicle, NewVehicle } from '~/types'
 
-export type NewVehicleTab = 'pending' | 'accepted' | 'excluded'
+export type NewVehicleTab = 'pending' | 'accepted' | 'finished' | 'excluded'
 
 export type NewVehicleSortKey = Exclude<keyof NewVehicle, 'dtako_registered'>
 
-/** 除外を先に見る (受付完了の後に除外した車両も「除外」に出す)。 */
+/** 除外 → 終了 → 受付完了の順に見る (受付完了の後に除外した車両も「除外」に出す)。 */
 export function newVehicleTab(vehicle: NewVehicle): NewVehicleTab {
   if (vehicle.excluded_at) return 'excluded'
+  if (vehicle.finished_at) return 'finished'
   return vehicle.accepted_at ? 'accepted' : 'pending'
 }
 
@@ -27,7 +28,7 @@ export function useNewVehicles() {
   }
 
   const byTab = computed(() => {
-    const groups: Record<NewVehicleTab, NewVehicle[]> = { pending: [], accepted: [], excluded: [] }
+    const groups: Record<NewVehicleTab, NewVehicle[]> = { pending: [], accepted: [], finished: [], excluded: [] }
     const sign = sort.desc ? -1 : 1
     const sorted = [...vehicles.value].sort((a, b) =>
       sign * (a[sort.key] ?? '').localeCompare(b[sort.key] ?? '', 'ja', { numeric: true }))
@@ -59,5 +60,5 @@ export function useNewVehicles() {
     }
   }
 
-  return { byTab, sort, sortBy, loaded, errorMessage, savingId, fetchVehicles, mark }
+  return { vehicles, byTab, sort, sortBy, loaded, errorMessage, savingId, fetchVehicles, mark }
 }

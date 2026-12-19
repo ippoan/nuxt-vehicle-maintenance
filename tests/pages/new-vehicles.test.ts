@@ -5,10 +5,12 @@ import { makeNewVehicle } from '../helpers/test-data'
 
 const getNewVehiclesMock = vi.fn()
 const markNewVehicleMock = vi.fn()
+const getNewVehicleDocumentsMock = vi.fn().mockResolvedValue([])
 
 vi.mock('~/utils/api', async importOriginal => ({
   ...(await importOriginal<typeof import('~/utils/api')>()),
   getNewVehicles: (...args: unknown[]) => getNewVehiclesMock(...args),
+  getNewVehicleDocuments: () => getNewVehicleDocumentsMock(),
   markNewVehicle: (...args: unknown[]) => markNewVehicleMock(...args),
 }))
 

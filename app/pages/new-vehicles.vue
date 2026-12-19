@@ -1,11 +1,17 @@
 <script setup lang="ts">
+import { useNewVehicleDocuments } from '~/composables/useNewVehicleDocuments'
 import { useNewVehicles, type NewVehicleSortKey, type NewVehicleTab } from '~/composables/useNewVehicles'
 
-const { byTab, sort, sortBy, loaded, errorMessage, savingId, fetchVehicles, mark } = useNewVehicles()
+const { vehicles, byTab, sort, sortBy, loaded, errorMessage, savingId, fetchVehicles, mark } = useNewVehicles()
+const {
+  unassigned, byCar, importing, busy, errors: documentErrors, message: documentMessage,
+  fetchDocuments, importFiles, assign, remove, openDocument,
+} = useNewVehicleDocuments(fetchVehicles)
 
 const tabs: { value: NewVehicleTab, label: string }[] = [
   { value: 'pending', label: '未受付' },
   { value: 'accepted', label: '受付完了' },
+  { value: 'finished', label: '終了' },
   { value: 'excluded', label: '除外' },
 ]
 const tab = ref<NewVehicleTab>('pending')
@@ -22,6 +28,7 @@ const columns = computed<{ key: NewVehicleSortKey, label: string }[]>(() => [
   { key: 'user_name', label: '使用者' },
   { key: 'owner_name', label: '所有者' },
   ...(tab.value !== 'pending' ? [{ key: 'accepted_at' as const, label: '受付完了' }] : []),
+  ...(tab.value === 'finished' ? [{ key: 'finished_at' as const, label: '終了' }] : []),
   ...(tab.value === 'excluded' ? [{ key: 'excluded_at' as const, label: '除外' }] : []),
 ])
 
@@ -30,7 +37,23 @@ function ariaSort(key: NewVehicleSortKey) {
   return sort.desc ? 'descending' : 'ascending'
 }
 
-onMounted(() => fetchVehicles())
+onMounted(() => Promise.all([fetchVehicles(), fetchDocuments()]))
+
+const fileInput = ref<HTMLInputElement | null>(null)
+/** 取り込み先の車両。undefined なら PDF の登録番号で決める */
+let targetCarId: string | undefined
+
+function pickFiles(carId?: string) {
+  targetCarId = carId
+  fileInput.value?.click()
+}
+
+async function onFilesPicked(event: Event) {
+  const input = event.target as HTMLInputElement
+  const files = [...(input.files ?? [])]
+  input.value = ''
+  if (files.length > 0) await importFiles(files, targetCarId)
+}
 
 function formatMark(at: string | null, by: string | null): string {
   if (!at) return '-'
@@ -48,14 +71,34 @@ function formatMark(at: string | null, by: string | null): string {
     <div class="shrink-0">
       <div class="flex items-center justify-between">
         <h1 class="text-xl font-bold">新規登録車両</h1>
-        <UButton label="通知先" icon="i-lucide-bell" variant="outline" @click="notifyOpen = true" />
+        <div class="flex gap-2">
+          <UButton label="PDF 取り込み" icon="i-lucide-file-up" :disabled="importing !== null" @click="pickFiles()" />
+          <UButton label="通知先" icon="i-lucide-bell" variant="outline" @click="notifyOpen = true" />
+        </div>
+        <input ref="fileInput" type="file" accept="application/pdf,.pdf" multiple class="hidden" @change="onFilesPicked">
       </div>
       <p class="mt-1 text-sm text-gray-500">
-        登録年月日が2026年10月1日以降で、それより前の車検証が無い車両です。書類がそろったら「受付完了」を押してください。
+        登録年月日が2026年10月1日以降で、それより前の車検証が無い車両です。書類がそろったら「受付完了」を押してください。記入済みの書類は「PDF 取り込み」で入れると、書かれた登録番号の車両に付いて終了になります (1 つの PDF に 1 台分)。
       </p>
+      <p v-if="importing" class="mt-2 text-sm text-gray-500" role="status">
+        PDF を取り込んでいます ({{ importing.current }} / {{ importing.total }} 件目)。登録番号を読み取るので、1 件に数十秒かかることがあります。
+      </p>
+      <p v-if="documentMessage" class="mt-2 text-sm text-green-600" role="status">{{ documentMessage }}</p>
+      <p v-for="e in documentErrors" :key="e" class="mt-2 text-sm text-red-600" role="alert">{{ e }}</p>
     </div>
 
-    <div class="shrink-0 flex gap-2">
+    <NewVehicleUnassignedDocuments
+      v-if="unassigned.length > 0"
+      class="shrink-0"
+      :documents="unassigned"
+      :vehicles="vehicles"
+      :disabled="busy || importing !== null"
+      @assign="assign"
+      @open="openDocument"
+      @remove="remove"
+    />
+
+    <div class="shrink-0 flex flex-wrap gap-2">
       <UButton
         v-for="t in tabs"
         :key="t.value"
@@ -69,7 +112,7 @@ function formatMark(at: string | null, by: string | null): string {
     <p v-if="errorMessage" class="text-sm text-red-600">{{ errorMessage }}</p>
     <p v-else-if="!loaded" class="text-sm text-gray-500">読み込み中...</p>
 
-    <UCard v-if="loaded" class="flex-1 min-h-0 flex flex-col" :ui="{ body: 'flex-1 min-h-0 overflow-auto' }">
+    <UCard v-if="loaded" class="flex-1 min-h-80 flex flex-col" :ui="{ body: 'flex-1 min-h-0 overflow-auto' }">
       <table class="w-full text-sm">
         <thead>
           <tr class="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">
@@ -104,10 +147,29 @@ function formatMark(at: string | null, by: string | null): string {
             <td class="py-2 pr-4">{{ v.user_name }}</td>
             <td class="py-2 pr-4">{{ v.owner_name }}</td>
             <td v-if="tab !== 'pending'" class="py-2 pr-4">{{ formatMark(v.accepted_at, v.accepted_by) }}</td>
+            <td v-if="tab === 'finished'" class="py-2 pr-4">{{ formatMark(v.finished_at, v.finished_by) }}</td>
             <td v-if="tab === 'excluded'" class="py-2 pr-4">{{ formatMark(v.excluded_at, v.excluded_by) }}</td>
             <td class="py-2 pr-4">
               <div class="flex justify-end gap-2">
-                <template v-if="tab === 'excluded'">
+                <UButton
+                  v-for="(d, i) in byCar[v.car_id] ?? []"
+                  :key="d.id"
+                  :label="i === 0 ? '書類を見る' : `書類 ${i + 1}`"
+                  :title="d.filename"
+                  size="xs"
+                  variant="outline"
+                  @click="openDocument(d.id)"
+                />
+                <UButton
+                  v-if="tab === 'finished'"
+                  label="終了を取り消す"
+                  size="xs"
+                  color="neutral"
+                  variant="outline"
+                  :disabled="savingId !== null"
+                  @click="mark(v.car_id, { finished: false })"
+                />
+                <template v-else-if="tab === 'excluded'">
                   <UButton
                     label="一覧に戻す"
                     size="xs"
@@ -139,6 +201,13 @@ function formatMark(at: string | null, by: string | null): string {
                     variant="outline"
                     :disabled="savingId !== null"
                     @click="mark(v.car_id, { excluded: true })"
+                  />
+                  <UButton
+                    label="PDF を付ける"
+                    size="xs"
+                    variant="outline"
+                    :disabled="importing !== null"
+                    @click="pickFiles(v.car_id)"
                   />
                 </template>
               </div>

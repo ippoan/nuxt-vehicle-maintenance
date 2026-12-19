@@ -53,8 +53,22 @@ export function makeNewVehicle(overrides: Partial<NewVehicle> = {}): NewVehicle 
     accepted_by: null,
     excluded_at: null,
     excluded_by: null,
+    finished_at: null,
+    finished_by: null,
     dtako_registered: true,
     dtako_last_at: '2026-12-18T15:37:00+09:00',
+    ...overrides,
+  }
+}
+
+export function makeNewVehicleDocument(overrides: Partial<NewVehicleDocument> = {}): NewVehicleDocument {
+  return {
+    id: 'doc-1',
+    car_id: null,
+    filename: '書類.pdf',
+    read_numbers: null,
+    uploaded_by: null,
+    created_at: '2026-12-19T00:00:00Z',
     ...overrides,
   }
 }
