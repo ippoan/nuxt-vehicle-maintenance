@@ -16,6 +16,8 @@ import type {
   MaintenanceFile,
   CarinsImportCandidate,
   CarinsImportResult,
+  NewVehicle,
+  MarkNewVehicle,
 } from '~/types'
 
 let apiBase = ''
@@ -163,6 +165,20 @@ export async function importFromCarins(carIds: string[]): Promise<CarinsImportRe
   return request<CarinsImportResult>('/api/maintenance/vehicles/carins-import', {
     method: 'POST',
     body: JSON.stringify({ car_ids: carIds }),
+  })
+}
+
+// --- 新規登録車両 ---
+
+export async function getNewVehicles(): Promise<NewVehicle[]> {
+  return request<NewVehicle[]>('/api/maintenance/new-vehicles')
+}
+
+/** 204 (body 無し)。印の日時と人は backend が入れるので、呼び出し側は一覧を取り直す。 */
+export async function markNewVehicle(carId: string, data: MarkNewVehicle): Promise<void> {
+  await request<void>(`/api/maintenance/new-vehicles/${encodeURIComponent(carId)}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
   })
 }
 
