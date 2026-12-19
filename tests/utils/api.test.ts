@@ -247,29 +247,35 @@ describe('maintenance vehicle API', () => {
     }
 
     it('reads and saves the destination', async () => {
-      const current = { lineworks_channel_id: null, notify_recipient_id: 'r', channels: [], recipients: [{ id: 'r', name: '担当' }] }
+      const current = { lineworks_channel_ids: [], notify_recipient_ids: ['r'], channels: [], recipients: [{ id: 'r', name: '担当' }] }
       mockFetch.mockResolvedValueOnce(json(current))
       expect(await getNewVehicleNotify()).toEqual(current)
       mockFetch.mockClear()
       mockFetch.mockResolvedValueOnce(new Response(null, { status: 204 }))
-      const target = { lineworks_channel_id: 'c', notify_recipient_id: null }
+      const target = { lineworks_channel_ids: ['c'], notify_recipient_ids: [] }
       await putNewVehicleNotify(target)
       expect(call()).toEqual(['PUT', `${API_BASE}/api/maintenance/new-vehicle-notify`, target])
     })
 
-    it('sends a test to a channel', async () => {
-      mockFetch.mockResolvedValueOnce(json({ ok: true }))
-      await sendNotifyTest({ lineworks_channel_id: 'c', notify_recipient_id: null }, 'hi')
-      expect(call()).toEqual(['POST', `${API_BASE}/api/notify/lineworks/channels/c/test-send`, { text: 'hi' }])
+    it('sends a test to every destination', async () => {
+      mockFetch.mockImplementation(async (url: string) =>
+        json(url.includes('test-distribute') ? { sent: 2, failed: 0, total: 2 } : { ok: true }))
+      await sendNotifyTest({ lineworks_channel_ids: ['c'], notify_recipient_ids: ['r', 's'] }, 'hi')
+      expect(mockFetch.mock.calls.map(([url, opts]) => [url, JSON.parse(opts.body)])).toEqual([
+        [`${API_BASE}/api/notify/lineworks/channels/c/test-send`, { text: 'hi' }],
+        [`${API_BASE}/api/notify/test-distribute`, { message: 'hi', recipient_ids: ['r', 's'] }],
+      ])
     })
 
-    it('sends a test to a person, and fails when nothing was sent', async () => {
-      const target = { lineworks_channel_id: null, notify_recipient_id: 'r' }
-      mockFetch.mockResolvedValueOnce(json({ sent: 1, failed: 0, total: 1 }))
-      await sendNotifyTest(target, 'hi')
-      expect(call()).toEqual(['POST', `${API_BASE}/api/notify/test-distribute`, { message: 'hi', recipient_ids: ['r'] }])
-      mockFetch.mockResolvedValueOnce(json({ sent: 0, failed: 1, total: 1 }))
-      await expect(sendNotifyTest(target, 'hi')).rejects.toThrow('届きませんでした')
+    it('keeps sending after a failure and reports how many were missed', async () => {
+      mockFetch.mockImplementation(async (url: string) =>
+        url.includes('/bad/') ? errResponse(502, 'x') : json({ ok: true }))
+      await expect(sendNotifyTest({ lineworks_channel_ids: ['bad', 'c'], notify_recipient_ids: [] }, 'hi'))
+        .rejects.toThrow('1 件に届きませんでした')
+      expect(mockFetch).toHaveBeenCalledTimes(2)
+      mockFetch.mockImplementation(async () => json({ message: 'No enabled recipients' }))
+      await expect(sendNotifyTest({ lineworks_channel_ids: [], notify_recipient_ids: ['r', 's'] }, 'hi'))
+        .rejects.toThrow('2 件に届きませんでした')
     })
   })
 

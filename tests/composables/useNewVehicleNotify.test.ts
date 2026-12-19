@@ -14,10 +14,9 @@ vi.mock('~/utils/api', async importOriginal => ({
 import { ApiError } from '~/utils/api'
 import { useNewVehicleNotify } from '~/composables/useNewVehicleNotify'
 
-const channel = { lineworks_channel_id: 'c', notify_recipient_id: null }
-const person = { lineworks_channel_id: null, notify_recipient_id: 'r' }
-const off = { lineworks_channel_id: null, notify_recipient_id: null }
-const choices = { channels: [{ id: 'c', name: '車両' }], recipients: [{ id: 'r', name: '担当' }] }
+const off = { lineworks_channel_ids: [] as string[], notify_recipient_ids: [] as string[] }
+const both = { lineworks_channel_ids: ['c'], notify_recipient_ids: ['r', 's'] }
+const choices = { channels: [{ id: 'c', name: '車両' }], recipients: [{ id: 'r', name: '担当' }, { id: 's', name: '副担当' }] }
 
 describe('useNewVehicleNotify', () => {
   beforeEach(() => {
@@ -26,44 +25,51 @@ describe('useNewVehicleNotify', () => {
     testMock.mockReset().mockResolvedValue(undefined)
   })
 
-  it('lists the choices with "off" first', async () => {
+  it('saves several destinations and reads them back', async () => {
     const d = useNewVehicleNotify()
-    expect(d.items.value).toHaveLength(1)
-    expect(d.missing.value).toBe(false)
-    expect(d.changed.value).toBe(false)
+    expect([d.missing.value, d.changed.value, d.none.value]).toEqual([false, false, true])
     await d.fetchNotify()
-    expect(d.items.value.map(i => i.label)).toEqual(['通知しない', 'トークルーム: 車両', '個人: 担当'])
-    expect(d.selected.value).toBe('off')
-    expect(d.missing.value).toBe(false)
-  })
-
-  it.each([['channel:c', channel], ['recipient:r', person], ['off', off]])('saves %s and reads it back', async (selected, target) => {
-    const d = useNewVehicleNotify()
-    await d.fetchNotify()
-    d.selected.value = selected
-    expect(d.changed.value).toBe(selected !== 'off')
-    getMock.mockResolvedValue({ ...target, ...choices })
+    expect([d.missing.value, d.changed.value, d.none.value]).toEqual([false, false, true])
+    d.selected.lineworks_channel_ids = ['c']
+    expect(d.changed.value).toBe(true)
+    d.selected.notify_recipient_ids = ['s', 'r']
+    getMock.mockResolvedValue({ ...both, ...choices })
     await d.save()
-    expect(putMock).toHaveBeenCalledWith(target)
-    expect(d.selected.value).toBe(selected)
-    expect(d.changed.value).toBe(false)
-    expect(d.message.value).toBe('保存しました')
+    expect(putMock).toHaveBeenCalledWith({ lineworks_channel_ids: ['c'], notify_recipient_ids: ['s', 'r'] })
+    expect(d.selected).toEqual(both)
+    expect([d.changed.value, d.none.value, d.message.value]).toEqual([false, false, '保存しました'])
     expect(d.busy.value).toBe(false)
   })
 
-  it('tells when the saved destination is no longer a choice', async () => {
-    getMock.mockResolvedValue({ ...channel, channels: [], recipients: [] })
+  it('notices a swap of the same size, and says so when nobody is left', async () => {
+    getMock.mockResolvedValue({ ...off, notify_recipient_ids: ['r'], ...choices })
     const d = useNewVehicleNotify()
     await d.fetchNotify()
-    expect(d.missing.value).toBe(true)
+    d.selected.notify_recipient_ids = ['s']
+    expect(d.changed.value).toBe(true)
+    d.selected.notify_recipient_ids = []
+    getMock.mockResolvedValue({ ...off, ...choices })
+    await d.save()
+    expect(d.message.value).toBe('保存しました。通知は送りません')
   })
 
-  it('sends a test to the selected destination without saving', async () => {
+  it.each([
+    { lineworks_channel_ids: ['gone', 'c'], notify_recipient_ids: [] },
+    { lineworks_channel_ids: ['c'], notify_recipient_ids: ['gone'] },
+  ])('drops a destination that is no longer a choice, and lets you save (%j)', async (saved) => {
+    getMock.mockResolvedValue({ ...saved, ...choices })
     const d = useNewVehicleNotify()
     await d.fetchNotify()
-    d.selected.value = 'recipient:r'
+    expect([d.missing.value, d.changed.value]).toEqual([true, true])
+    expect(d.selected).toEqual({ lineworks_channel_ids: ['c'], notify_recipient_ids: [] })
+  })
+
+  it('sends a test to the selected destinations without saving', async () => {
+    const d = useNewVehicleNotify()
+    await d.fetchNotify()
+    d.selected.notify_recipient_ids = ['r', 's']
     await d.sendTest()
-    expect(testMock).toHaveBeenCalledWith(person, expect.stringContaining('[テスト]'))
+    expect(testMock).toHaveBeenCalledWith({ lineworks_channel_ids: [], notify_recipient_ids: ['r', 's'] }, expect.stringContaining('[テスト]'))
     expect(putMock).not.toHaveBeenCalled()
     expect(d.message.value).toContain('テストを送りました')
   })

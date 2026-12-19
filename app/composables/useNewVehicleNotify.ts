@@ -1,38 +1,28 @@
 import { ApiError, getNewVehicleNotify, putNewVehicleNotify, sendNotifyTest } from '~/utils/api'
-import type { NewVehicleNotify, NewVehicleNotifyTarget } from '~/types'
-
-const CHANNEL = 'channel:'
-const RECIPIENT = 'recipient:'
-/** 「通知しない」の選択値 (USelect は空文字の選択肢を受け付けない) */
-export const NOTIFY_OFF = 'off'
-
-function toSelected(t: NewVehicleNotifyTarget): string {
-  if (t.lineworks_channel_id) return CHANNEL + t.lineworks_channel_id
-  return t.notify_recipient_id ? RECIPIENT + t.notify_recipient_id : NOTIFY_OFF
-}
-
-function toTarget(selected: string): NewVehicleNotifyTarget {
-  const pick = (prefix: string) => selected.startsWith(prefix) ? selected.slice(prefix.length) : null
-  return { lineworks_channel_id: pick(CHANNEL), notify_recipient_id: pick(RECIPIENT) }
-}
+import type { NewVehicleNotify, NewVehicleNotifyTargets } from '~/types'
 
 /** 新しい車両の LINE WORKS の通知先 (NewVehicleNotifyModal.vue)。 */
 export function useNewVehicleNotify() {
   const current = ref<NewVehicleNotify | null>(null)
-  const selected = ref(NOTIFY_OFF)
+  /** チェックの付いている宛先 (選択肢に在るものだけ) */
+  const selected = reactive<NewVehicleNotifyTargets>({ lineworks_channel_ids: [], notify_recipient_ids: [] })
   const busy = ref(false)
   const message = ref<string | null>(null)
   const errorMessage = ref<string | null>(null)
 
-  const items = computed(() => [
-    { value: NOTIFY_OFF, label: '通知しない' },
-    ...(current.value?.channels ?? []).map(c => ({ value: CHANNEL + c.id, label: `トークルーム: ${c.name}` })),
-    ...(current.value?.recipients ?? []).map(r => ({ value: RECIPIENT + r.id, label: `個人: ${r.name}` })),
-  ])
-  /** 保存してある宛先が、もう選べない (Bot が部屋を出た・個人が無効になった) */
-  const missing = computed(() =>
-    current.value !== null && !items.value.some(i => i.value === toSelected(current.value!)))
-  const changed = computed(() => current.value !== null && selected.value !== toSelected(current.value))
+  const none = computed(() => selected.lineworks_channel_ids.length + selected.notify_recipient_ids.length === 0)
+  /** 保存してある宛先の中に、もう選べないものが在る (Bot が部屋を出た・個人が無効になった) */
+  const missing = computed(() => {
+    const c = current.value
+    return c !== null && !(c.lineworks_channel_ids.every(id => c.channels.some(x => x.id === id))
+      && c.notify_recipient_ids.every(id => c.recipients.some(x => x.id === id)))
+  })
+  const changed = computed(() => {
+    const c = current.value
+    const differ = (a: string[], b: string[]) => a.length !== b.length || a.some(id => !b.includes(id))
+    return c !== null && (differ(selected.lineworks_channel_ids, c.lineworks_channel_ids)
+      || differ(selected.notify_recipient_ids, c.notify_recipient_ids))
+  })
 
   async function run(failure: string, action: () => Promise<string | null>) {
     busy.value = true
@@ -49,8 +39,10 @@ export function useNewVehicleNotify() {
   }
 
   async function load() {
-    current.value = await getNewVehicleNotify()
-    selected.value = toSelected(current.value)
+    const c = await getNewVehicleNotify()
+    current.value = c
+    selected.lineworks_channel_ids = c.channels.map(x => x.id).filter(id => c.lineworks_channel_ids.includes(id))
+    selected.notify_recipient_ids = c.recipients.map(x => x.id).filter(id => c.notify_recipient_ids.includes(id))
   }
 
   const fetchNotify = () => run('通知先を読み込めませんでした', async () => {
@@ -59,15 +51,15 @@ export function useNewVehicleNotify() {
   })
 
   const save = () => run('保存できませんでした', async () => {
-    await putNewVehicleNotify(toTarget(selected.value))
+    await putNewVehicleNotify({ ...selected })
     await load()
-    return '保存しました'
+    return none.value ? '保存しました。通知は送りません' : '保存しました'
   })
 
   const sendTest = () => run('テスト送信に失敗しました', async () => {
-    await sendNotifyTest(toTarget(selected.value), '[テスト] 新規登録車両の通知の送信確認です。')
+    await sendNotifyTest({ ...selected }, '[テスト] 新規登録車両の通知の送信確認です。')
     return 'テストを送りました。LINE WORKS を確認してください'
   })
 
-  return { current, selected, items, missing, changed, busy, message, errorMessage, fetchNotify, save, sendTest }
+  return { current, selected, none, missing, changed, busy, message, errorMessage, fetchNotify, save, sendTest }
 }

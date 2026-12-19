@@ -1,9 +1,16 @@
 <script setup lang="ts">
-import { NOTIFY_OFF, useNewVehicleNotify } from '~/composables/useNewVehicleNotify'
+import { useNewVehicleNotify } from '~/composables/useNewVehicleNotify'
 
 const open = defineModel<boolean>('open', { required: true })
-const { current, selected, items, missing, changed, busy, message, errorMessage, fetchNotify, save, sendTest }
+const { current, selected, none, missing, changed, busy, message, errorMessage, fetchNotify, save, sendTest }
   = useNewVehicleNotify()
+
+const groups = computed(() => current.value
+  ? [
+      { label: 'トークルーム', key: 'lineworks_channel_ids' as const, choices: current.value.channels },
+      { label: '個人', key: 'notify_recipient_ids' as const, choices: current.value.recipients },
+    ].filter(g => g.choices.length > 0)
+  : [])
 
 watch(open, (value) => {
   if (value) fetchNotify()
@@ -16,27 +23,35 @@ watch(open, (value) => {
       <div class="p-6 space-y-4">
         <h2 class="text-lg font-bold">LINE WORKS の通知先</h2>
         <p class="text-sm text-gray-500">
-          新しい車両の車検証が取り込まれたときに知らせます。通知先を決める前に取り込まれた車両は知らせません。変えられるのは管理者だけです。
+          新しい車両の車検証が取り込まれたときに、チェックを付けた全部の宛先へ知らせます。1 つも付けなければ知らせません。通知先を決める前に取り込まれた車両は知らせません。変えられるのは管理者だけです。
         </p>
 
-        <template v-if="current">
-          <USelect v-model="selected" :items="items" class="w-full" aria-label="通知先" />
-          <p v-if="missing" class="text-sm text-red-600">今の通知先は使えなくなっています。選び直して保存してください。</p>
-        </template>
+        <div v-if="current" class="max-h-80 overflow-auto space-y-4">
+          <fieldset v-for="g in groups" :key="g.key">
+            <legend class="text-sm font-semibold mb-1">{{ g.label }}</legend>
+            <label
+              v-for="c in g.choices"
+              :key="c.id"
+              class="flex items-center gap-3 px-2 py-2 rounded-md cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800"
+            >
+              <input v-model="selected[g.key]" type="checkbox" :value="c.id" class="size-4 accent-green-500">
+              <span>{{ c.name }}</span>
+            </label>
+          </fieldset>
+          <p v-if="groups.length === 0" class="text-sm text-gray-500">選べる宛先がありません。</p>
+        </div>
         <p v-else-if="!errorMessage" class="text-sm text-gray-500">読み込み中...</p>
 
+        <p v-if="missing" class="text-sm text-red-600">
+          保存してある通知先の中に、使えなくなったものがあります。今のチェックでよければ保存してください。
+        </p>
         <p v-if="errorMessage" class="text-sm text-red-600">{{ errorMessage }}</p>
         <p v-if="message" class="text-sm text-green-600">{{ message }}</p>
 
         <div class="flex justify-end gap-2">
           <UButton label="閉じる" color="neutral" variant="outline" @click="open = false" />
-          <UButton
-            label="テスト送信"
-            variant="outline"
-            :disabled="busy || !current || selected === NOTIFY_OFF"
-            @click="sendTest"
-          />
-          <UButton label="保存" :disabled="busy || !(changed || missing)" @click="save" />
+          <UButton label="テスト送信" variant="outline" :disabled="busy || none" @click="sendTest" />
+          <UButton label="保存" :disabled="busy || !changed" @click="save" />
         </div>
       </div>
     </template>
