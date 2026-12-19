@@ -70,6 +70,13 @@ describe('new-vehicles page (新規登録車両)', () => {
     expect(wrapper.find('th').attributes('aria-sort')).toBe('ascending')
   })
 
+  it('opens the notify settings', async () => {
+    const { wrapper, click } = await mountPage()
+    expect(wrapper.find('[data-testid="notify-modal"]').exists()).toBe(false)
+    await click('通知先')
+    expect(wrapper.find('[data-testid="notify-modal"]').exists()).toBe(true)
+  })
+
   it('restores an excluded vehicle', async () => {
     const { wrapper, click } = await mountPage()
     await click('除外 (1)')

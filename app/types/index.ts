@@ -187,6 +187,24 @@ export interface MarkNewVehicle {
   excluded?: boolean
 }
 
+/** 通知先の選択肢 (`id` は DB の行の id)。 */
+export interface NotifyChoice {
+  id: string
+  name: string
+}
+
+/** `PUT /api/maintenance/new-vehicle-notify` の body。どちらか一方だけ。どちらも null なら送らない。 */
+export interface NewVehicleNotifyTarget {
+  lineworks_channel_id: string | null
+  notify_recipient_id: string | null
+}
+
+/** `GET /api/maintenance/new-vehicle-notify`: 今の通知先と選択肢。 */
+export interface NewVehicleNotify extends NewVehicleNotifyTarget {
+  channels: NotifyChoice[]
+  recipients: NotifyChoice[]
+}
+
 // --- 車検証からの一括取り込み ---
 
 /**

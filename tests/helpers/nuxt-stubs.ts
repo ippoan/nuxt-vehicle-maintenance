@@ -51,8 +51,10 @@ export const AuthToolbar = {
 }
 export const MaintenanceFilesStub = { template: '<div />', props: ['recordId'] }
 
+export const NewVehicleNotifyModalStub = { template: '<div v-if="open" data-testid="notify-modal" />', props: ['open'] }
+
 export const allStubs = {
   UApp, UCard, UButton, UIcon, UBadge, UInput, UFormField,
   UTextarea, USwitch, USelect, UTooltip, UModal, NuxtLink, NuxtLayout, NuxtPage,
-  StagingFooter, AuthToolbar, MaintenanceFiles: MaintenanceFilesStub,
+  StagingFooter, AuthToolbar, MaintenanceFiles: MaintenanceFilesStub, NewVehicleNotifyModal: NewVehicleNotifyModalStub,
 }

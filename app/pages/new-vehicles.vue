@@ -9,6 +9,7 @@ const tabs: { value: NewVehicleTab, label: string }[] = [
   { value: 'excluded', label: '除外' },
 ]
 const tab = ref<NewVehicleTab>('pending')
+const notifyOpen = ref(false)
 
 const columns = computed<{ key: NewVehicleSortKey, label: string }[]>(() => [
   { key: 'registered_on', label: '登録年月日' },
@@ -39,8 +40,13 @@ function formatMark(at: string | null, by: string | null): string {
 
 <template>
   <div class="h-full flex flex-col gap-6">
+    <NewVehicleNotifyModal v-model:open="notifyOpen" />
+
     <div class="shrink-0">
-      <h1 class="text-xl font-bold">新規登録車両</h1>
+      <div class="flex items-center justify-between">
+        <h1 class="text-xl font-bold">新規登録車両</h1>
+        <UButton label="通知先" icon="i-lucide-bell" variant="outline" @click="notifyOpen = true" />
+      </div>
       <p class="mt-1 text-sm text-gray-500">
         登録年月日が2026年10月1日以降で、それより前の車検証が無い車両です。書類がそろったら「受付完了」を押してください。
       </p>
