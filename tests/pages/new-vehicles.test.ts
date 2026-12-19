@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { allStubs } from '../helpers/nuxt-stubs'
+import { allStubs, UBadge } from '../helpers/nuxt-stubs'
 import { makeNewVehicle } from '../helpers/test-data'
 
 const getNewVehiclesMock = vi.fn()
@@ -70,6 +70,16 @@ describe('new-vehicles page (新規登録車両)', () => {
     await wrapper.find('th button').trigger('click')
     expect(dates()).toEqual(['2026-10-02', '2026-12-07'])
     expect(wrapper.find('th').attributes('aria-sort')).toBe('ascending')
+  })
+
+  it('highlights only private-use vehicles', async () => {
+    getNewVehiclesMock.mockResolvedValue([
+      makeNewVehicle({ car_id: '1', private_business: '自家用' }),
+      makeNewVehicle({ car_id: '2', private_business: '事業用' }),
+    ])
+    const { wrapper } = await mountPage()
+    expect(wrapper.findAllComponents(UBadge).map(b => b.text())).toEqual(['自家用'])
+    expect(wrapper.find('tbody').text()).toContain('事業用')
   })
 
   it('opens the notify settings', async () => {
