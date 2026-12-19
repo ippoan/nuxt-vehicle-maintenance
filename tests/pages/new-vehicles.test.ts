@@ -55,6 +55,21 @@ describe('new-vehicles page (新規登録車両)', () => {
     expect(markNewVehicleMock).toHaveBeenLastCalledWith('a', { accepted: false })
   })
 
+  it('shows the body type and sorts by a header', async () => {
+    getNewVehiclesMock.mockResolvedValue([
+      makeNewVehicle({ car_id: '1', registered_on: '2026-10-02', car_shape: 'ダンプ' }),
+      makeNewVehicle({ car_id: '2', registered_on: '2026-12-07', car_shape: 'コンテナセミトレーラ' }),
+    ])
+    const { wrapper } = await mountPage()
+    const dates = () => wrapper.findAll('tbody tr').map(r => r.find('td').text())
+    expect(wrapper.find('tbody').text()).toContain('コンテナセミトレーラ')
+    expect(dates()).toEqual(['2026-12-07', '2026-10-02'])
+    expect(wrapper.find('th').attributes('aria-sort')).toBe('descending')
+    await wrapper.find('th button').trigger('click')
+    expect(dates()).toEqual(['2026-10-02', '2026-12-07'])
+    expect(wrapper.find('th').attributes('aria-sort')).toBe('ascending')
+  })
+
   it('restores an excluded vehicle', async () => {
     const { wrapper, click } = await mountPage()
     await click('除外 (1)')
