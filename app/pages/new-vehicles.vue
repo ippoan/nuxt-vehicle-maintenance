@@ -78,7 +78,8 @@ function formatMark(at: string | null, by: string | null): string {
                 {{ c.label }}<span aria-hidden="true" class="inline-block w-4 text-center">{{ sort.key === c.key ? (sort.desc ? '▼' : '▲') : '' }}</span>
               </button>
             </th>
-            <th class="py-2 pr-4"><span class="sr-only">操作</span></th>
+            <!-- relative: 無いと sr-only (absolute) が表のスクロール枠の外に出て、スマホ幅でページごと横に伸びる -->
+            <th class="relative py-2 pr-4"><span class="sr-only">操作</span></th>
           </tr>
         </thead>
         <tbody>
