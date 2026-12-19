@@ -198,7 +198,7 @@ export async function putNewVehicleNotify(data: NewVehicleNotifyTargets): Promis
 }
 
 /**
- * 保存せずに、宛先の全部へ毎朝と同じ中身 (受付がまだの車両を 1 台 1 通) をいま送る。
+ * 保存せずに、宛先の全部へ毎朝と同じ中身 (受付がまだの車両を 1 台 1 通と、最後にまとめ) をいま送る。
  * 届かなくても 200 で通数を返す。管理者以外は 403。
  */
 export async function sendNotifyTest(targets: NewVehicleNotifyTargets): Promise<{ sent: number, failed: number }> {
