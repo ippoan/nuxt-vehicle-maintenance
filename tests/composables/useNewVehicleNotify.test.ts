@@ -22,7 +22,7 @@ describe('useNewVehicleNotify', () => {
   beforeEach(() => {
     getMock.mockReset().mockResolvedValue({ ...off, ...choices })
     putMock.mockReset().mockResolvedValue(undefined)
-    testMock.mockReset().mockResolvedValue(undefined)
+    testMock.mockReset().mockResolvedValue({ sent: 2, failed: 0 })
   })
 
   it('saves several destinations and reads them back', async () => {
@@ -69,9 +69,12 @@ describe('useNewVehicleNotify', () => {
     await d.fetchNotify()
     d.selected.notify_recipient_ids = ['r', 's']
     await d.sendTest()
-    expect(testMock).toHaveBeenCalledWith({ lineworks_channel_ids: [], notify_recipient_ids: ['r', 's'] }, expect.stringContaining('[テスト]'))
+    expect(testMock).toHaveBeenCalledWith({ lineworks_channel_ids: [], notify_recipient_ids: ['r', 's'] })
     expect(putMock).not.toHaveBeenCalled()
-    expect(d.message.value).toContain('テストを送りました')
+    expect(d.message.value).toBe('2 通送りました。LINE WORKS を確認してください')
+    testMock.mockResolvedValue({ sent: 1, failed: 2 })
+    await d.sendTest()
+    expect(d.errorMessage.value).toBe('テスト送信に失敗しました: 3 通のうち 2 通が届きませんでした')
   })
 
   it.each([

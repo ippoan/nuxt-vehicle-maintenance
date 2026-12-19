@@ -57,8 +57,9 @@ export function useNewVehicleNotify() {
   })
 
   const sendTest = () => run('テスト送信に失敗しました', async () => {
-    await sendNotifyTest({ ...selected }, '[テスト] 新規登録車両の通知の送信確認です。')
-    return 'テストを送りました。LINE WORKS を確認してください'
+    const { sent, failed } = await sendNotifyTest({ ...selected })
+    if (failed > 0) throw new Error(`${sent + failed} 通のうち ${failed} 通が届きませんでした`)
+    return `${sent} 通送りました。LINE WORKS を確認してください`
   })
 
   return { current, selected, none, missing, changed, busy, message, errorMessage, fetchNotify, save, sendTest }
