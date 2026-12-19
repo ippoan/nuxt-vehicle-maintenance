@@ -18,6 +18,8 @@ const columns = computed<{ key: NewVehicleSortKey, label: string }[]>(() => [
   { key: 'car_use', label: '用途' },
   { key: 'private_business', label: '自家用・事業用' },
   { key: 'car_name', label: '車名' },
+  { key: 'user_name', label: '使用者' },
+  { key: 'owner_name', label: '所有者' },
   ...(tab.value !== 'pending' ? [{ key: 'accepted_at' as const, label: '受付完了' }] : []),
   ...(tab.value === 'excluded' ? [{ key: 'excluded_at' as const, label: '除外' }] : []),
 ])
@@ -89,7 +91,9 @@ function formatMark(at: string | null, by: string | null): string {
             <td class="py-2 pr-4">{{ v.car_shape }}</td>
             <td class="py-2 pr-4">{{ v.car_use }}</td>
             <td class="py-2 pr-4">{{ v.private_business }}</td>
-            <td class="py-2 pr-4">{{ v.car_name }}</td>
+            <td class="py-2 pr-4 whitespace-nowrap">{{ v.car_name }}</td>
+            <td class="py-2 pr-4">{{ v.user_name }}</td>
+            <td class="py-2 pr-4">{{ v.owner_name }}</td>
             <td v-if="tab !== 'pending'" class="py-2 pr-4">{{ formatMark(v.accepted_at, v.accepted_by) }}</td>
             <td v-if="tab === 'excluded'" class="py-2 pr-4">{{ formatMark(v.excluded_at, v.excluded_by) }}</td>
             <td class="py-2 pr-4">

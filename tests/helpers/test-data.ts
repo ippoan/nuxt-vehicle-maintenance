@@ -46,6 +46,8 @@ export function makeNewVehicle(overrides: Partial<NewVehicle> = {}): NewVehicle 
     car_shape: 'トラクタ',
     car_use: '貨物',
     private_business: '事業用',
+    owner_name: '試験リース',
+    user_name: '試験運輸',
     registered_on: '2026-11-01',
     accepted_at: null,
     accepted_by: null,
