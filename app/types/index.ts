@@ -196,14 +196,14 @@ export interface NotifyChoice {
   name: string
 }
 
-/** `PUT /api/maintenance/new-vehicle-notify` の body。どちらか一方だけ。どちらも null なら送らない。 */
-export interface NewVehicleNotifyTarget {
-  lineworks_channel_id: string | null
-  notify_recipient_id: string | null
+/** `PUT /api/maintenance/new-vehicle-notify` の body (全部を置き換える)。どちらも空なら送らない。 */
+export interface NewVehicleNotifyTargets {
+  lineworks_channel_ids: string[]
+  notify_recipient_ids: string[]
 }
 
 /** `GET /api/maintenance/new-vehicle-notify`: 今の通知先と選択肢。 */
-export interface NewVehicleNotify extends NewVehicleNotifyTarget {
+export interface NewVehicleNotify extends NewVehicleNotifyTargets {
   channels: NotifyChoice[]
   recipients: NotifyChoice[]
 }

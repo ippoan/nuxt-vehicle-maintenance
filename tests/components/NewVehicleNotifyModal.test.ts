@@ -16,8 +16,8 @@ vi.mock('~/utils/api', async importOriginal => ({
 import NewVehicleNotifyModal from '~/components/NewVehicleNotifyModal.vue'
 
 const off = {
-  lineworks_channel_id: null, notify_recipient_id: null,
-  channels: [{ id: 'c', name: '車両' }], recipients: [],
+  lineworks_channel_ids: [], notify_recipient_ids: [],
+  channels: [{ id: 'c', name: '車両' }], recipients: [{ id: 'r', name: '担当' }, { id: 's', name: '副担当' }],
 }
 
 async function openModal() {
@@ -36,23 +36,33 @@ describe('NewVehicleNotifyModal', () => {
     testMock.mockReset().mockResolvedValue(undefined)
   })
 
-  it('lets you test and save only after choosing a destination', async () => {
+  it('lists every choice, and tests and saves the checked ones', async () => {
     const { wrapper, button } = await openModal()
+    expect(wrapper.findAll('label').map(l => l.text())).toEqual(['車両', '担当', '副担当'])
     expect(button('テスト送信').attributes('disabled')).toBeDefined()
     expect(button('保存').attributes('disabled')).toBeDefined()
-    await wrapper.find('select').setValue('channel:c')
+    const boxes = wrapper.findAll('input[type=checkbox]')
+    await boxes[0]!.setValue(true)
+    await boxes[2]!.setValue(true)
+    const targets = { lineworks_channel_ids: ['c'], notify_recipient_ids: ['s'] }
     await button('テスト送信').trigger('click')
     await flushPromises()
-    expect(testMock).toHaveBeenCalledTimes(1)
+    expect(testMock).toHaveBeenCalledWith(targets, expect.any(String))
     await button('保存').trigger('click')
     await flushPromises()
-    expect(putMock).toHaveBeenCalledWith({ lineworks_channel_id: 'c', notify_recipient_id: null })
+    expect(putMock).toHaveBeenCalledWith(targets)
     expect(wrapper.text()).toContain('保存しました')
   })
 
-  it('warns when the saved destination is gone', async () => {
-    getMock.mockResolvedValue({ ...off, lineworks_channel_id: 'gone' })
+  it('warns when a saved destination is gone', async () => {
+    getMock.mockResolvedValue({ ...off, lineworks_channel_ids: ['gone'] })
     const { wrapper } = await openModal()
-    expect(wrapper.text()).toContain('使えなくなっています')
+    expect(wrapper.text()).toContain('使えなくなったものがあります')
+  })
+
+  it('says so when there is nothing to choose', async () => {
+    getMock.mockResolvedValue({ ...off, channels: [], recipients: [] })
+    const { wrapper } = await openModal()
+    expect(wrapper.text()).toContain('選べる宛先がありません')
   })
 })

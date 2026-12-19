@@ -19,7 +19,7 @@ import type {
   NewVehicle,
   MarkNewVehicle,
   NewVehicleNotify,
-  NewVehicleNotifyTarget,
+  NewVehicleNotifyTargets,
 } from '~/types'
 
 let apiBase = ''
@@ -189,29 +189,40 @@ export async function getNewVehicleNotify(): Promise<NewVehicleNotify> {
   return request<NewVehicleNotify>('/api/maintenance/new-vehicle-notify')
 }
 
-/** 管理者以外は 403。使えない宛先は 400。 */
-export async function putNewVehicleNotify(data: NewVehicleNotifyTarget): Promise<void> {
+/** 管理者以外は 403。使えない宛先が混ざれば 400 で何も変わらない。 */
+export async function putNewVehicleNotify(data: NewVehicleNotifyTargets): Promise<void> {
   await request<void>('/api/maintenance/new-vehicle-notify', {
     method: 'PUT',
     body: JSON.stringify(data),
   })
 }
 
-/** 宛先へ文を 1 通送る (alc-notify の既存のテスト送信の口)。送れなければ throw する。 */
-export async function sendNotifyTest(target: NewVehicleNotifyTarget, text: string): Promise<void> {
-  if (target.lineworks_channel_id) {
-    await request(`/api/notify/lineworks/channels/${encodeURIComponent(target.lineworks_channel_id)}/test-send`, {
-      method: 'POST',
-      body: JSON.stringify({ text }),
-    })
-    return
+/**
+ * 宛先の全部へ文を 1 通ずつ送る (alc-notify の既存のテスト送信の口)。
+ * 途中で失敗しても残りへ送り、届かなかった宛先が在れば最後に throw する。
+ */
+export async function sendNotifyTest(targets: NewVehicleNotifyTargets, text: string): Promise<void> {
+  let failed = 0
+  for (const id of targets.lineworks_channel_ids) {
+    try {
+      await request(`/api/notify/lineworks/channels/${encodeURIComponent(id)}/test-send`, {
+        method: 'POST',
+        body: JSON.stringify({ text }),
+      })
+    } catch {
+      failed++
+    }
   }
-  // こちらの口は、送れなくても 200 で件数を返す
-  const { sent } = await request<{ sent?: number }>('/api/notify/test-distribute', {
-    method: 'POST',
-    body: JSON.stringify({ message: text, recipient_ids: [target.notify_recipient_id] }),
-  })
-  if (!sent) throw new Error('LINE WORKS に届きませんでした')
+  const people = targets.notify_recipient_ids
+  if (people.length > 0) {
+    // こちらの口は、送れなくても 200 で件数を返す
+    const { sent } = await request<{ sent?: number }>('/api/notify/test-distribute', {
+      method: 'POST',
+      body: JSON.stringify({ message: text, recipient_ids: people }),
+    })
+    failed += people.length - (sent ?? 0)
+  }
+  if (failed > 0) throw new Error(`${failed} 件に届きませんでした`)
 }
 
 // --- 整備カテゴリ ---
