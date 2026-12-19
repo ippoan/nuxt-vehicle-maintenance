@@ -48,4 +48,26 @@ describe('default layout', () => {
     const texts = tooltips.map(t => t.attributes('data-tooltip'))
     expect(texts).toContain('登録済み車両の一覧・検索・車検証の紐づけ状態確認')
   })
+
+  // 幅ごとの見え方は CSS なので、ここで見るのは開閉で付くクラスまで
+  it('opens the menu from the hamburger and closes it by link, backdrop, close button and Esc', async () => {
+    const wrapper = mount(DefaultLayout, { global: { stubs: allStubs } })
+    const isOpen = () => !wrapper.find('aside').classes().includes('max-md:invisible')
+    const open = () => wrapper.get('[aria-label="メニューを開く"]').trigger('click')
+    expect(isOpen()).toBe(false)
+
+    const closers = [
+      () => wrapper.get('nav a').trigger('click'),
+      () => wrapper.get('[data-testid="menu-backdrop"]').trigger('click'),
+      () => wrapper.get('[aria-label="メニューを閉じる"]').trigger('click'),
+      () => wrapper.trigger('keydown', { key: 'Escape' }),
+    ]
+    for (const close of closers) {
+      await open()
+      expect(isOpen()).toBe(true)
+      await close()
+      expect(isOpen()).toBe(false)
+      expect(wrapper.find('[data-testid="menu-backdrop"]').exists()).toBe(false)
+    }
+  })
 })
