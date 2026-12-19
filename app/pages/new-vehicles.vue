@@ -90,7 +90,10 @@ function formatMark(at: string | null, by: string | null): string {
             <td class="py-2 pr-4 whitespace-nowrap">{{ v.registration_number }}</td>
             <td class="py-2 pr-4">{{ v.car_shape }}</td>
             <td class="py-2 pr-4">{{ v.car_use }}</td>
-            <td class="py-2 pr-4">{{ v.private_business }}</td>
+            <td class="py-2 pr-4">
+              <UBadge v-if="v.private_business === '自家用'" color="warning" variant="subtle">自家用</UBadge>
+              <template v-else>{{ v.private_business }}</template>
+            </td>
             <td class="py-2 pr-4 whitespace-nowrap">{{ v.car_name }}</td>
             <td class="py-2 pr-4">{{ v.user_name }}</td>
             <td class="py-2 pr-4">{{ v.owner_name }}</td>
