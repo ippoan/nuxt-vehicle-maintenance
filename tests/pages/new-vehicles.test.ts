@@ -72,6 +72,17 @@ describe('new-vehicles page (新規登録車両)', () => {
     expect(wrapper.find('th').attributes('aria-sort')).toBe('ascending')
   })
 
+  it('shows the last tachograph data, or why there is none', async () => {
+    getNewVehiclesMock.mockResolvedValue([
+      makeNewVehicle({ car_id: '1', registered_on: '2026-12-03' }),
+      makeNewVehicle({ car_id: '2', registered_on: '2026-12-02', dtako_last_at: null }),
+      makeNewVehicle({ car_id: '3', registered_on: '2026-12-01', dtako_last_at: null, dtako_registered: false }),
+    ])
+    const { wrapper } = await mountPage()
+    const i = wrapper.findAll('th').findIndex(t => t.text().startsWith('デジタコ最終更新'))
+    expect(wrapper.findAll('tbody tr').map(r => r.findAll('td')[i]!.text())).toEqual(['2026/12/18 15:37', '受信なし', '未登録'])
+  })
+
   it('highlights only private-use vehicles', async () => {
     getNewVehiclesMock.mockResolvedValue([
       makeNewVehicle({ car_id: '1', private_business: '自家用' }),

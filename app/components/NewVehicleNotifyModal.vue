@@ -23,7 +23,7 @@ watch(open, (value) => {
       <div class="p-6 space-y-4">
         <h2 class="text-lg font-bold">LINE WORKS の通知先</h2>
         <p class="text-sm text-gray-500">
-          新しい車両の車検証が取り込まれたときに、チェックを付けた全部の宛先へ知らせます。1 つも付けなければ知らせません。通知先を決める前に取り込まれた車両は知らせません。変えられるのは管理者だけです。
+          新しい車両の車検証が取り込まれたときと、毎朝 7 時 (受付がまだの車両の一覧) に、チェックを付けた全部の宛先へ送ります。1 つも付けなければ送りません。変えられるのは管理者だけです。
         </p>
 
         <div v-if="current" class="max-h-80 overflow-auto space-y-4">

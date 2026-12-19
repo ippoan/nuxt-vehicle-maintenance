@@ -3,7 +3,7 @@ import type { MarkNewVehicle, NewVehicle } from '~/types'
 
 export type NewVehicleTab = 'pending' | 'accepted' | 'excluded'
 
-export type NewVehicleSortKey = keyof NewVehicle
+export type NewVehicleSortKey = Exclude<keyof NewVehicle, 'dtako_registered'>
 
 /** 除外を先に見る (受付完了の後に除外した車両も「除外」に出す)。 */
 export function newVehicleTab(vehicle: NewVehicle): NewVehicleTab {
