@@ -63,6 +63,8 @@ describe('new-vehicles page (新規登録車両)', () => {
     const { wrapper } = await mountPage()
     const dates = () => wrapper.findAll('tbody tr').map(r => r.find('td').text())
     expect(wrapper.find('tbody').text()).toContain('コンテナセミトレーラ')
+    expect(wrapper.find('tbody').text()).toContain('試験運輸')
+    expect(wrapper.find('tbody').text()).toContain('試験リース')
     expect(dates()).toEqual(['2026-12-07', '2026-10-02'])
     expect(wrapper.find('th').attributes('aria-sort')).toBe('descending')
     await wrapper.find('th button').trigger('click')

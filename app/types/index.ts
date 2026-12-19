@@ -171,6 +171,9 @@ export interface NewVehicle {
   car_use: string
   /** 自家用・事業用の別 */
   private_business: string
+  owner_name: string
+  /** 車検証が「所有者に同じ」なら所有者の名前 */
+  user_name: string
   /** YYYY-MM-DD */
   registered_on: string
   /** 受付完了 = 書類がそろった日時 */
