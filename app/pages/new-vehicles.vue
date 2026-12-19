@@ -78,7 +78,7 @@ function formatMark(at: string | null, by: string | null): string {
         <input ref="fileInput" type="file" accept="application/pdf,.pdf" multiple class="hidden" @change="onFilesPicked">
       </div>
       <p class="mt-1 text-sm text-gray-500">
-        登録年月日が2026年10月1日以降で、それより前の車検証が無い車両です。書類がそろったら「受付完了」を押してください。記入済みの書類は「PDF 取り込み」で入れると、書かれた登録番号の車両に付いて終了になります (1 つの PDF に 1 台分)。
+        登録年月日が2026年10月1日以降で、それより前の車検証が無い車両です。書類がそろったら「受付完了」を押してください。「用紙を印刷」で登録番号の入ったチェックリストを印刷し、記入したらスキャンして「PDF 取り込み」で入れると、書かれた登録番号の車両に付いて終了になります (1 つの PDF に 1 台分)。
       </p>
       <p v-if="importing" class="mt-2 text-sm text-gray-500" role="status">
         PDF を取り込んでいます ({{ importing.current }} / {{ importing.total }} 件目)。登録番号を読み取るので、1 件に数十秒かかることがあります。
@@ -201,6 +201,13 @@ function formatMark(at: string | null, by: string | null): string {
                     variant="outline"
                     :disabled="savingId !== null"
                     @click="mark(v.car_id, { excluded: true })"
+                  />
+                  <UButton
+                    label="用紙を印刷"
+                    size="xs"
+                    variant="outline"
+                    :to="`/print/checklist/${encodeURIComponent(v.car_id)}`"
+                    target="_blank"
                   />
                   <UButton
                     label="PDF を付ける"
